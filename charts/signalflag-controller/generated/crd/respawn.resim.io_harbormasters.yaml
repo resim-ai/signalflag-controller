@@ -15,7 +15,10 @@ spec:
   scope: Cluster
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.image
+    - jsonPath: .spec.poolHandler.poolLabel
+      name: Pool Label
+      type: string
+    - jsonPath: .spec.poolHandler.image
       name: Image
       type: string
     - jsonPath: .status.conditions[?(@.type=="HarbormasterReady")].status
@@ -28,10 +31,11 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Harbormaster runs the in-cluster service that polls ReSim's worker API for
-          its Berths' work and launches the workers. respawn creates its Deployment and
+          Harbormaster deploys a PoolHandler, the in-cluster service that polls
+          ReSim's worker API for one pool label's work and launches the workers in the
+          Berths with that pool label. respawn creates the PoolHandler's Deployment and
           ServiceAccount in the operator's namespace, and binds the ServiceAccount to
-          the install bundle's Harbormaster roles in each Berth namespace it serves.
+          the install bundle's PoolHandler roles in each Berth namespace it serves.
         properties:
           apiVersion:
             description: |-
@@ -56,7 +60,7 @@ spec:
               credentialsSecretRef:
                 description: |-
                   CredentialsSecretRef names the Secret, in the operator's namespace, that
-                  holds the harbormaster's ReSim API credential. The customer creates the
+                  holds the PoolHandler's ReSim API credential. The customer creates the
                   Secret; respawn mounts it but never creates or changes it.
                 properties:
                   name:
@@ -70,133 +74,103 @@ spec:
                     type: string
                 type: object
                 x-kubernetes-map-type: atomic
-              image:
-                description: Image is the Harbormaster container image.
-                minLength: 1
-                type: string
-              replicas:
-                default: 1
-                description: Replicas is the number of harbormaster pods. Zero pauses
-                  the harbormaster.
-                format: int32
-                minimum: 0
-                type: integer
-              resources:
-                description: Resources are the harbormaster container's compute resources.
+              poolHandler:
+                description: PoolHandler configures the PoolHandler the Harbormaster
+                  deploys.
                 properties:
-                  claims:
+                  image:
+                    description: Image is the PoolHandler container image.
+                    minLength: 1
+                    type: string
+                  poolLabel:
                     description: |-
-                      Claims lists the names of resources, defined in spec.resourceClaims,
-                      that are used by this container.
+                      PoolLabel is the pool label the PoolHandler polls the worker API for. It
+                      serves the Berths whose spec.poolLabel matches, and runs each task in the
+                      one whose orgID matches the task's org.
+                    maxLength: 240
+                    minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                  replicas:
+                    default: 1
+                    description: |-
+                      Replicas is the number of PoolHandler pods. Only one at a time works on
+                      the pool label; the others wait to take over. Zero pauses the PoolHandler.
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  resources:
+                    description: Resources are the PoolHandler container's compute
+                      resources.
+                    properties:
+                      claims:
+                        description: |-
+                          Claims lists the names of resources, defined in spec.resourceClaims,
+                          that are used by this container.
 
-                      This field depends on the
-                      DynamicResourceAllocation feature gate.
+                          This field depends on the
+                          DynamicResourceAllocation feature gate.
 
-                      This field is immutable. It can only be set for containers.
-                    items:
-                      description: ResourceClaim references one entry in PodSpec.ResourceClaims.
-                      properties:
-                        name:
-                          description: |-
-                            Name must match the name of one entry in pod.spec.resourceClaims of
-                            the Pod where this field is used. It makes that resource available
-                            inside a container.
-                          type: string
-                        request:
-                          description: |-
-                            Request is the name chosen for a request in the referenced claim.
-                            If empty, everything from the claim is made available, otherwise
-                            only the result of this request.
-                          type: string
-                      required:
-                      - name
-                      type: object
-                    type: array
-                    x-kubernetes-list-map-keys:
-                    - name
-                    x-kubernetes-list-type: map
-                  limits:
-                    additionalProperties:
-                      anyOf:
-                      - type: integer
-                      - type: string
-                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
-                      x-kubernetes-int-or-string: true
-                    description: |-
-                      Limits describes the maximum amount of compute resources allowed.
-                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                          This field is immutable. It can only be set for containers.
+                        items:
+                          description: ResourceClaim references one entry in PodSpec.ResourceClaims.
+                          properties:
+                            name:
+                              description: |-
+                                Name must match the name of one entry in pod.spec.resourceClaims of
+                                the Pod where this field is used. It makes that resource available
+                                inside a container.
+                              type: string
+                            request:
+                              description: |-
+                                Request is the name chosen for a request in the referenced claim.
+                                If empty, everything from the claim is made available, otherwise
+                                only the result of this request.
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
+                      limits:
+                        additionalProperties:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        description: |-
+                          Limits describes the maximum amount of compute resources allowed.
+                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                        type: object
+                      requests:
+                        additionalProperties:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        description: |-
+                          Requests describes the minimum amount of compute resources required.
+                          If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
+                          otherwise to an implementation-defined value. Requests cannot exceed Limits.
+                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                        type: object
                     type: object
-                  requests:
-                    additionalProperties:
-                      anyOf:
-                      - type: integer
-                      - type: string
-                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
-                      x-kubernetes-int-or-string: true
-                    description: |-
-                      Requests describes the minimum amount of compute resources required.
-                      If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
-                      otherwise to an implementation-defined value. Requests cannot exceed Limits.
-                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
-                    type: object
+                required:
+                - image
+                - poolLabel
                 type: object
-              selector:
-                description: |-
-                  Selector picks the Berths this harbormaster serves, by their labels. When it
-                  is empty, the harbormaster serves the Berths whose spec.harbormaster names it, which
-                  respawn labels resim.io/harbormaster=<this harbormaster's name>.
-                properties:
-                  matchExpressions:
-                    description: matchExpressions is a list of label selector requirements.
-                      The requirements are ANDed.
-                    items:
-                      description: |-
-                        A label selector requirement is a selector that contains values, a key, and an operator that
-                        relates the key and values.
-                      properties:
-                        key:
-                          description: key is the label key that the selector applies
-                            to.
-                          type: string
-                        operator:
-                          description: |-
-                            operator represents a key's relationship to a set of values.
-                            Valid operators are In, NotIn, Exists and DoesNotExist.
-                          type: string
-                        values:
-                          description: |-
-                            values is an array of string values. If the operator is In or NotIn,
-                            the values array must be non-empty. If the operator is Exists or DoesNotExist,
-                            the values array must be empty. This array is replaced during a strategic
-                            merge patch.
-                          items:
-                            type: string
-                          type: array
-                          x-kubernetes-list-type: atomic
-                      required:
-                      - key
-                      - operator
-                      type: object
-                    type: array
-                    x-kubernetes-list-type: atomic
-                  matchLabels:
-                    additionalProperties:
-                      type: string
-                    description: |-
-                      matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
-                      map is equivalent to an element of matchExpressions, whose key field is "key", the
-                      operator is "In", and the values array contains only "value". The requirements are ANDed.
-                    type: object
-                type: object
-                x-kubernetes-map-type: atomic
               workerAPIURL:
-                description: WorkerAPIURL is the ReSim worker API the harbormaster
+                description: WorkerAPIURL is the ReSim worker API the PoolHandler
                   polls for work.
                 pattern: ^https?://
                 type: string
             required:
             - credentialsSecretRef
-            - image
+            - poolHandler
             - workerAPIURL
             type: object
           status:
@@ -260,7 +234,8 @@ spec:
                   type: object
                 type: array
               observedBerths:
-                description: ObservedBerths lists the Berths the harbormaster serves.
+                description: ObservedBerths lists the Berths the Harbormaster's PoolHandler
+                  serves.
                 items:
                   type: string
                 type: array
@@ -269,8 +244,8 @@ spec:
                   type: string
                 default: {}
                 description: |-
-                  Resources names the objects respawn created for the harbormaster, such as its
-                  Deployment and ServiceAccount.
+                  Resources names the objects respawn created for the Harbormaster, such as its
+                  PoolHandler's Deployment and ServiceAccount.
                 type: object
             required:
             - resources
@@ -280,10 +255,10 @@ spec:
         - spec
         type: object
         x-kubernetes-validations:
-        - message: metadata.name must be a DNS-1123 label of at most 50 characters,
-            so the harbormaster's Deployment name, harbormaster-<name>, is a valid
-            label value
-          rule: self.metadata.name.size() <= 50 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
+        - message: metadata.name must be a DNS-1123 label of at most 51 characters,
+            so the PoolHandler's Deployment name, poolhandler-<name>, is a valid label
+            value
+          rule: self.metadata.name.size() <= 51 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
     served: true
     storage: true
     subresources:

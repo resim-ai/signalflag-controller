@@ -26,22 +26,26 @@ controller:
   tolerations: []
   affinity: {}
 
-# A Harbormaster polls ReSim for its berths' work and launches the workers. The chart can create one, which serves
-# every Berth whose spec.harbormaster is its name.
+# A Harbormaster deploys a PoolHandler, which polls ReSim for one pool label's work and launches the workers in the
+# berths with that pool label. The chart can create one.
 #
 # Kubernetes can't create a Harbormaster until its CRD exists, so on a first install leave this off and turn it
 # on with helm upgrade, or create the Harbormaster yourself.
 harbormaster:
   enabled: false
   name: default
-  # The Harbormaster service's image. Required when enabled.
-  image: ""
   # The ReSim worker API URL. Required when enabled.
   workerAPIURL: ""
-  # The Secret, in the release namespace, that holds the Harbormaster's ReSim API credentials.
+  # The Secret, in the release namespace, that holds the PoolHandler's ReSim API credentials.
   credentialsSecretName: resim-api-credentials
-  replicas: 1
-  resources: {}
+  poolHandler:
+    # The PoolHandler's image. Required when enabled.
+    image: ""
+    # The pool label the PoolHandler polls ReSim for. Required when enabled. It runs each task in the berth with
+    # this pool label and the task's org.
+    poolLabel: ""
+    replicas: 1
+    resources: {}
 
 # A ValidatingAdmissionPolicy that refuses to delete the respawn.resim.io CRDs. Deleting a CRD deletes every
 # object of that kind, so deleting the Berth CRD would delete every berth and its namespace.

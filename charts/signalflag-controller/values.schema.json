@@ -29,7 +29,17 @@
           "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
           "maxLength": 51
         },
-        "replicas": { "type": "integer", "minimum": 0 }
+        "poolHandler": {
+          "type": "object",
+          "properties": {
+            "poolLabel": {
+              "type": "string",
+              "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+              "maxLength": 240
+            },
+            "replicas": { "type": "integer", "minimum": 0 }
+          }
+        }
       }
     },
     "protectCRDs": {

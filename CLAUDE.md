@@ -8,7 +8,7 @@ This repository is public. Customers can read everything in it, including issues
 
 The Helm chart and Kustomize manifests that install the ReSpawn remote controller in a customer's Kubernetes cluster, under its public name, the SignalFlag controller. It holds YAML and docs only. The controller's source, its image and the generated CRDs and RBAC come from `rerun`: `respawn/cmd/remote` and `respawn/config/remote/`.
 
-The controller manages two cluster-scoped kinds at `respawn.resim.io/v2alpha1`: a `Berth` is a customer's namespace for ReSim work, and a `Harbormaster` runs the service that picks up its berths' work.
+The controller manages two cluster-scoped kinds at `respawn.resim.io/v2alpha1`: a `Berth` is a customer's namespace for ReSim work, and a `Harbormaster` deploys a PoolHandler, the service that polls ReSim for one pool label's work and runs it in the berths with that pool label.
 
 ## Commands
 
@@ -43,8 +43,8 @@ CHECK_CONTROLLER=true hack/kind-smoke.sh \
 - The templates read the generated files with `.Files` and `fromYaml`, and set the namespace, labels and the CRDs' `helm.sh/resource-policy: keep`. They fail if a generated file holds a kind they don't expect.
 - The CRDs are templates, not files under `crds/`, so `helm upgrade` updates them. `helm uninstall` keeps them, and the `respawn-protect-crds` ValidatingAdmissionPolicy refuses to delete them: deleting the `Berth` CRD would delete every berth and its namespace.
 - Kubernetes can't create a `Harbormaster` in the same install that creates its CRD, so `harbormaster.enabled` is off by default.
-- The controller binds `resim-berth-worker`, `resim-berth-customer`, `resim-worker-<environment>`, `resim-harbormaster-discovery` and `resim-harbormaster-workload` by name. Don't rename them.
-- The controller can bind only the ClusterRoles this chart ships, and doesn't hold their permissions, so it can't grant more than the chart contains. The berth roles are generated in `rerun`. Only the two Harbormaster roles are written here, in `templates/harbormaster-roles.yaml`.
+- The controller binds `resim-berth-worker`, `resim-berth-customer`, `resim-worker-<environment>`, `resim-poolhandler-discovery` and `resim-poolhandler-workload` by name. Don't rename them.
+- The controller can bind only the ClusterRoles this chart ships, and doesn't hold their permissions, so it can't grant more than the chart contains. The berth roles are generated in `rerun`. Only the two PoolHandler roles are written here, in `templates/poolhandler-roles.yaml`.
 
 ## Directory map
 

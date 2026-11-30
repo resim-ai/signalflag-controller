@@ -73,6 +73,7 @@ eventually "the API server refuses to delete every CRD at once" bulk_crd_delete_
 # The controller binds the shipped roles and nothing else, and reads Secrets only in its own namespace.
 expect yes bind clusterrole/resim-berth-worker --as "${controller}"
 expect yes bind clusterrole/resim-worker-prod --as "${controller}"
+expect yes bind clusterrole/resim-poolhandler-workload --as "${controller}"
 expect no bind clusterrole/cluster-admin --as "${controller}"
 expect no create roles --namespace default --as "${controller}"
 expect no create pods --namespace default --as "${controller}"

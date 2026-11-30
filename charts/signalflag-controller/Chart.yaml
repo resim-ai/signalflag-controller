@@ -3,7 +3,7 @@ name: signalflag-controller
 description: Runs SignalFlag workers in your own Kubernetes cluster, in namespaces called berths.
 type: application
 # The chart's version. Bump it with every change to the chart.
-version: 0.1.0
+version: 0.2.0
 # The controller's version, and the default image tag. Each controller release sets it, along with the files
 # under generated/.
 appVersion: "0.0.0"

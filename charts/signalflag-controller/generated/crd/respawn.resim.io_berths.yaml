@@ -24,9 +24,6 @@ spec:
     - jsonPath: .spec.poolLabel
       name: Pool Label
       type: string
-    - jsonPath: .spec.harbormaster
-      name: Harbormaster
-      type: string
     - jsonPath: .status.conditions[?(@.type=="BerthReady")].status
       name: Ready
       type: string
@@ -98,14 +95,6 @@ spec:
                       role, and binds the resim-berth-frog ClusterRole to it.
                     type: boolean
                 type: object
-              harbormaster:
-                default: default
-                description: |-
-                  Harbormaster names the Harbormaster that serves this Berth. respawn puts it in
-                  the resim.io/harbormaster label on the Berth and its namespace.
-                maxLength: 63
-                pattern: ^([A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?)?$
-                type: string
               identity:
                 description: Identity names the IAM roles the berth's pods run as.
                 properties:
@@ -130,8 +119,13 @@ spec:
               poolLabel:
                 description: |-
                   PoolLabel is the pool label ReSim routes this berth's work to. The
-                  Harbormaster polls the worker API for work with this label.
+                  PoolHandler for this label polls the worker API for its work, and runs
+                  each task in the Berth whose orgID matches the task's org. Only one Berth
+                  in a cluster can serve an org and pool label: a later one is Duplicate
+                  and gets nothing.
+                maxLength: 240
                 minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                 type: string
               securityGroupPolicy:
                 description: |-
@@ -248,7 +242,7 @@ spec:
                 default: {}
                 description: |-
                   Resources names the objects respawn created for the berth, such as its
-                  Namespace and ServiceAccounts. The Harbormaster reads them from here.
+                  Namespace and ServiceAccounts. The PoolHandler reads them from here.
                 type: object
             required:
             - resources

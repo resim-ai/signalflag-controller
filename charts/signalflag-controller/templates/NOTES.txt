@@ -8,5 +8,6 @@ and customer ServiceAccounts:
 {{- if not .Values.harbormaster.enabled }}
 
 No Harbormaster is configured, so no berth picks up work yet. Create the credentials Secret, then set
-harbormaster.enabled=true with helm upgrade, or create a Harbormaster yourself.
+harbormaster.enabled=true and harbormaster.poolHandler.poolLabel with helm upgrade, or create a Harbormaster
+yourself.
 {{- end }}

@@ -70,8 +70,8 @@ rules:
   resourceNames:
   - resim-berth-customer
   - resim-berth-worker
-  - resim-harbormaster-discovery
-  - resim-harbormaster-workload
+  - resim-poolhandler-discovery
+  - resim-poolhandler-workload
   resources:
   - clusterroles
   verbs:
