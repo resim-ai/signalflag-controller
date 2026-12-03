@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 
 ---
 # Source: signalflag-controller/templates/crds.yaml
@@ -26,7 +26,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
   name: batches.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -171,22 +171,28 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
-  name: poolhandlers.respawn.resim.io
+    helm.sh/chart: signalflag-controller-0.2.0
+  name: berths.respawn.resim.io
 spec:
   group: respawn.resim.io
   names:
-    kind: PoolHandler
-    listKind: PoolHandlerList
-    plural: poolhandlers
-    singular: poolhandler
+    kind: Berth
+    listKind: BerthList
+    plural: berths
+    singular: berth
   scope: Cluster
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.image
-      name: Image
+    - jsonPath: .spec.orgID
+      name: Org
       type: string
-    - jsonPath: .status.conditions[?(@.type=="PoolHandlerReady")].status
+    - jsonPath: .spec.environment
+      name: Environment
+      type: string
+    - jsonPath: .spec.poolLabel
+      name: Pool Label
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="BerthReady")].status
       name: Ready
       type: string
     - jsonPath: .metadata.creationTimestamp
@@ -196,10 +202,10 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          PoolHandler runs the in-cluster service that polls ReSim's worker API for
-          its Pools' work and launches the workers. respawn creates its Deployment and
-          ServiceAccount in the operator's namespace, and binds the ServiceAccount to
-          the install bundle's PoolHandler roles in each Pool namespace it serves.
+          Berth is a place in a customer's cluster where ReSim work runs. respawn gives
+          it a namespace named after the Berth, NetworkPolicies, and ServiceAccounts and
+          RBAC for the worker and customer containers. Everything it creates is owned
+          by the Berth and deleted with it.
         properties:
           apiVersion:
             description: |-
@@ -219,159 +225,130 @@ spec:
           metadata:
             type: object
           spec:
-            description: PoolHandlerSpec defines the desired state of a PoolHandler.
+            description: BerthSpec defines the desired state of a Berth.
             properties:
-              credentialsSecretRef:
+              debug:
                 description: |-
-                  CredentialsSecretRef names the Secret, in the operator's namespace, that
-                  holds the handler's ReSim API credential. The customer creates the
-                  Secret; respawn mounts it but never creates or changes it.
+                  Debug gives a Kubernetes group access to the berth's namespace for
+                  debugging.
                 properties:
-                  name:
-                    default: ""
+                  group:
                     description: |-
-                      Name of the referent.
-                      This field is effectively required, but due to backwards compatibility is
-                      allowed to be empty. Instances of this type with an empty value here are
-                      almost certainly wrong.
-                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                      Group is bound to the resim-berth-debug ClusterRole in the berth's
+                      namespace. In ReSim's clusters an EKS access entry maps the org's debug
+                      IAM role to it.
+                    maxLength: 256
+                    minLength: 1
                     type: string
+                required:
+                - group
                 type: object
-                x-kubernetes-map-type: atomic
-              image:
-                description: Image is the PoolHandler container image.
+              environment:
+                description: |-
+                  Environment is the ReSim environment the berth serves, such as prod. It
+                  selects the resim-worker-<environment> ClusterRole that the install
+                  bundle ships.
+                maxLength: 63
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                type: string
+              frog:
+                description: |-
+                  Frog runs ReSim's frog, which caches experience data in the berth's
+                  namespace.
+                properties:
+                  enabled:
+                    description: |-
+                      Enabled creates the frog ServiceAccount, annotated with the customer
+                      role, and binds the resim-berth-frog ClusterRole to it.
+                    type: boolean
+                type: object
+              identity:
+                description: Identity names the IAM roles the berth's pods run as.
+                properties:
+                  customerRoleARN:
+                    description: CustomerRoleARN is the IAM role for customer containers.
+                    pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+                    type: string
+                  workerRoleARN:
+                    description: |-
+                      WorkerRoleARN is the IAM role for the ReSim worker container. ReSim
+                      grants it write access to the org's experiences bucket.
+                    pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+                    type: string
+                required:
+                - customerRoleARN
+                - workerRoleARN
+                type: object
+              orgID:
+                description: OrgID is the ReSim org the berth runs work for.
                 minLength: 1
                 type: string
-              replicas:
-                default: 1
-                description: Replicas is the number of handler pods. Zero pauses the
-                  handler.
-                format: int32
-                minimum: 0
-                type: integer
-              resources:
-                description: Resources are the handler container's compute resources.
-                properties:
-                  claims:
-                    description: |-
-                      Claims lists the names of resources, defined in spec.resourceClaims,
-                      that are used by this container.
-
-                      This field depends on the
-                      DynamicResourceAllocation feature gate.
-
-                      This field is immutable. It can only be set for containers.
-                    items:
-                      description: ResourceClaim references one entry in PodSpec.ResourceClaims.
-                      properties:
-                        name:
-                          description: |-
-                            Name must match the name of one entry in pod.spec.resourceClaims of
-                            the Pod where this field is used. It makes that resource available
-                            inside a container.
-                          type: string
-                        request:
-                          description: |-
-                            Request is the name chosen for a request in the referenced claim.
-                            If empty, everything from the claim is made available, otherwise
-                            only the result of this request.
-                          type: string
-                      required:
-                      - name
-                      type: object
-                    type: array
-                    x-kubernetes-list-map-keys:
-                    - name
-                    x-kubernetes-list-type: map
-                  limits:
-                    additionalProperties:
-                      anyOf:
-                      - type: integer
-                      - type: string
-                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
-                      x-kubernetes-int-or-string: true
-                    description: |-
-                      Limits describes the maximum amount of compute resources allowed.
-                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
-                    type: object
-                  requests:
-                    additionalProperties:
-                      anyOf:
-                      - type: integer
-                      - type: string
-                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
-                      x-kubernetes-int-or-string: true
-                    description: |-
-                      Requests describes the minimum amount of compute resources required.
-                      If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
-                      otherwise to an implementation-defined value. Requests cannot exceed Limits.
-                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
-                    type: object
-                type: object
-              selector:
+              poolLabel:
                 description: |-
-                  Selector picks the Pools this handler serves, by their labels. When it
-                  is empty, the handler serves the Pools whose spec.handler names it, which
-                  respawn labels resim.io/handler=<this handler's name>.
-                properties:
-                  matchExpressions:
-                    description: matchExpressions is a list of label selector requirements.
-                      The requirements are ANDed.
-                    items:
-                      description: |-
-                        A label selector requirement is a selector that contains values, a key, and an operator that
-                        relates the key and values.
-                      properties:
-                        key:
-                          description: key is the label key that the selector applies
-                            to.
-                          type: string
-                        operator:
-                          description: |-
-                            operator represents a key's relationship to a set of values.
-                            Valid operators are In, NotIn, Exists and DoesNotExist.
-                          type: string
-                        values:
-                          description: |-
-                            values is an array of string values. If the operator is In or NotIn,
-                            the values array must be non-empty. If the operator is Exists or DoesNotExist,
-                            the values array must be empty. This array is replaced during a strategic
-                            merge patch.
-                          items:
-                            type: string
-                          type: array
-                          x-kubernetes-list-type: atomic
-                      required:
-                      - key
-                      - operator
-                      type: object
-                    type: array
-                    x-kubernetes-list-type: atomic
-                  matchLabels:
-                    additionalProperties:
-                      type: string
-                    description: |-
-                      matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
-                      map is equivalent to an element of matchExpressions, whose key field is "key", the
-                      operator is "In", and the values array contains only "value". The requirements are ANDed.
-                    type: object
-                type: object
-                x-kubernetes-map-type: atomic
-              workerAPIURL:
-                description: WorkerAPIURL is the ReSim worker API the handler polls
-                  for work.
-                pattern: ^https?://
+                  PoolLabel is the pool label ReSim routes this berth's work to. The
+                  PoolHandler for this label polls the worker API for its work, and runs
+                  each task in the Berth whose orgID matches the task's org. Only one Berth
+                  in a cluster can serve an org and pool label: a later one is Duplicate
+                  and gets nothing.
+                maxLength: 240
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                 type: string
+              securityGroupPolicy:
+                description: |-
+                  SecurityGroupPolicy gives the berth's pods the environment's EC2 security
+                  group, through the VPC CNI's SecurityGroupPolicy.
+                properties:
+                  enabled:
+                    description: |-
+                      Enabled creates a SecurityGroupPolicy in the berth's namespace for the
+                      environment's security group.
+                    type: boolean
+                type: object
+              serviceAccountNames:
+                description: |-
+                  ServiceAccountNames overrides the names of the worker and customer
+                  ServiceAccounts, which default to worker and customer.
+                properties:
+                  customer:
+                    description: Customer is the customer ServiceAccount's name.
+                    maxLength: 253
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: frog is the frog ServiceAccount's name
+                      rule: self != 'frog'
+                  worker:
+                    description: Worker is the worker ServiceAccount's name.
+                    maxLength: 253
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: frog is the frog ServiceAccount's name
+                      rule: self != 'frog'
+                type: object
+              skipNetworkPolicy:
+                description: |-
+                  SkipNetworkPolicy leaves the berth's namespace without NetworkPolicies,
+                  for clusters whose network plugin doesn't enforce them.
+                type: boolean
             required:
-            - credentialsSecretRef
-            - image
-            - workerAPIURL
+            - environment
+            - identity
+            - orgID
+            - poolLabel
             type: object
+            x-kubernetes-validations:
+            - message: the worker and customer ServiceAccounts need different names
+              rule: '!has(self.serviceAccountNames) || (has(self.serviceAccountNames.worker)
+                ? self.serviceAccountNames.worker : ''worker'') != (has(self.serviceAccountNames.customer)
+                ? self.serviceAccountNames.customer : ''customer'')'
           status:
-            description: PoolHandlerStatus defines the observed state of a PoolHandler.
+            description: BerthStatus defines the observed state of a Berth.
             properties:
               conditions:
-                description: Conditions store the status conditions of the PoolHandler.
+                description: Conditions store the status conditions of the Berth.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -427,18 +404,13 @@ spec:
                   - type
                   type: object
                 type: array
-              observedPools:
-                description: ObservedPools lists the Pools the handler serves.
-                items:
-                  type: string
-                type: array
               resources:
                 additionalProperties:
                   type: string
                 default: {}
                 description: |-
-                  Resources names the objects respawn created for the handler, such as its
-                  Deployment and ServiceAccount.
+                  Resources names the objects respawn created for the berth, such as its
+                  Namespace and ServiceAccounts. The PoolHandler reads them from here.
                 type: object
             required:
             - resources
@@ -448,10 +420,11 @@ spec:
         - spec
         type: object
         x-kubernetes-validations:
-        - message: metadata.name must be a DNS-1123 label of at most 51 characters,
-            so the handler's Deployment name, poolhandler-<name>, is a valid label
-            value
-          rule: self.metadata.name.size() <= 51 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
+        - message: metadata.name becomes the berth's namespace name, so it must be
+            a DNS-1123 label
+          rule: self.metadata.name.size() <= 63 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
+        - message: metadata.name must not be default or start with kube-
+          rule: self.metadata.name != 'default' && !self.metadata.name.startsWith('kube-')
     served: true
     storage: true
     subresources:
@@ -470,31 +443,25 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
-  name: pools.respawn.resim.io
+    helm.sh/chart: signalflag-controller-0.2.0
+  name: harbormasters.respawn.resim.io
 spec:
   group: respawn.resim.io
   names:
-    kind: Pool
-    listKind: PoolList
-    plural: pools
-    singular: pool
+    kind: Harbormaster
+    listKind: HarbormasterList
+    plural: harbormasters
+    singular: harbormaster
   scope: Cluster
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.orgID
-      name: Org
-      type: string
-    - jsonPath: .spec.environment
-      name: Environment
-      type: string
-    - jsonPath: .spec.poolLabel
+    - jsonPath: .spec.poolHandler.poolLabel
       name: Pool Label
       type: string
-    - jsonPath: .spec.handler
-      name: Handler
+    - jsonPath: .spec.poolHandler.image
+      name: Image
       type: string
-    - jsonPath: .status.conditions[?(@.type=="PoolReady")].status
+    - jsonPath: .status.conditions[?(@.type=="HarbormasterReady")].status
       name: Ready
       type: string
     - jsonPath: .metadata.creationTimestamp
@@ -504,10 +471,11 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Pool is a place in a customer's cluster where ReSim work runs. respawn gives
-          it a namespace named after the Pool, NetworkPolicies, and ServiceAccounts and
-          RBAC for the worker and customer containers. Everything it creates is owned
-          by the Pool and deleted with it.
+          Harbormaster deploys a PoolHandler, the in-cluster service that polls
+          ReSim's worker API for one pool label's work and launches the workers in the
+          Berths with that pool label. respawn creates the PoolHandler's Deployment and
+          ServiceAccount in the operator's namespace, and binds the ServiceAccount to
+          the install bundle's PoolHandler roles in each Berth namespace it serves.
         properties:
           apiVersion:
             description: |-
@@ -527,68 +495,129 @@ spec:
           metadata:
             type: object
           spec:
-            description: PoolSpec defines the desired state of a Pool.
+            description: HarbormasterSpec defines the desired state of a Harbormaster.
             properties:
-              environment:
+              credentialsSecretRef:
                 description: |-
-                  Environment is the ReSim environment the pool serves, such as prod. It
-                  selects the resim-worker-<environment> ClusterRole that the install
-                  bundle ships.
-                maxLength: 63
-                minLength: 1
-                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
-                type: string
-              handler:
-                default: default
-                description: |-
-                  Handler names the PoolHandler that serves this pool. respawn puts it in
-                  the resim.io/handler label on the Pool and its namespace.
-                maxLength: 63
-                pattern: ^([A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?)?$
-                type: string
-              identity:
-                description: Identity names the IAM roles the pool's pods run as.
+                  CredentialsSecretRef names the Secret, in the operator's namespace, that
+                  holds the PoolHandler's ReSim API credential. The customer creates the
+                  Secret; respawn mounts it but never creates or changes it.
                 properties:
-                  customerRoleARN:
-                    description: CustomerRoleARN is the IAM role for customer containers.
-                    pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
-                    type: string
-                  workerRoleARN:
+                  name:
+                    default: ""
                     description: |-
-                      WorkerRoleARN is the IAM role for the ReSim worker container. ReSim
-                      grants it write access to the org's experiences bucket.
-                    pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+                      Name of the referent.
+                      This field is effectively required, but due to backwards compatibility is
+                      allowed to be empty. Instances of this type with an empty value here are
+                      almost certainly wrong.
+                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
                     type: string
-                required:
-                - customerRoleARN
-                - workerRoleARN
                 type: object
-              orgID:
-                description: OrgID is the ReSim org the pool runs work for.
-                minLength: 1
+                x-kubernetes-map-type: atomic
+              poolHandler:
+                description: PoolHandler configures the PoolHandler the Harbormaster
+                  deploys.
+                properties:
+                  image:
+                    description: Image is the PoolHandler container image.
+                    minLength: 1
+                    type: string
+                  poolLabel:
+                    description: |-
+                      PoolLabel is the pool label the PoolHandler polls the worker API for. It
+                      serves the Berths whose spec.poolLabel matches, and runs each task in the
+                      one whose orgID matches the task's org.
+                    maxLength: 240
+                    minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                  replicas:
+                    default: 1
+                    description: |-
+                      Replicas is the number of PoolHandler pods. Only one at a time works on
+                      the pool label; the others wait to take over. Zero pauses the PoolHandler.
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  resources:
+                    description: Resources are the PoolHandler container's compute
+                      resources.
+                    properties:
+                      claims:
+                        description: |-
+                          Claims lists the names of resources, defined in spec.resourceClaims,
+                          that are used by this container.
+
+                          This field depends on the
+                          DynamicResourceAllocation feature gate.
+
+                          This field is immutable. It can only be set for containers.
+                        items:
+                          description: ResourceClaim references one entry in PodSpec.ResourceClaims.
+                          properties:
+                            name:
+                              description: |-
+                                Name must match the name of one entry in pod.spec.resourceClaims of
+                                the Pod where this field is used. It makes that resource available
+                                inside a container.
+                              type: string
+                            request:
+                              description: |-
+                                Request is the name chosen for a request in the referenced claim.
+                                If empty, everything from the claim is made available, otherwise
+                                only the result of this request.
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
+                      limits:
+                        additionalProperties:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        description: |-
+                          Limits describes the maximum amount of compute resources allowed.
+                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                        type: object
+                      requests:
+                        additionalProperties:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        description: |-
+                          Requests describes the minimum amount of compute resources required.
+                          If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
+                          otherwise to an implementation-defined value. Requests cannot exceed Limits.
+                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                        type: object
+                    type: object
+                required:
+                - image
+                - poolLabel
+                type: object
+              workerAPIURL:
+                description: WorkerAPIURL is the ReSim worker API the PoolHandler
+                  polls for work.
+                pattern: ^https?://
                 type: string
-              poolLabel:
-                description: |-
-                  PoolLabel is the pool label ReSim routes this pool's work to. The
-                  PoolHandler polls the worker API for work with this label.
-                minLength: 1
-                type: string
-              skipNetworkPolicy:
-                description: |-
-                  SkipNetworkPolicy leaves the pool's namespace without NetworkPolicies,
-                  for clusters whose network plugin doesn't enforce them.
-                type: boolean
             required:
-            - environment
-            - identity
-            - orgID
-            - poolLabel
+            - credentialsSecretRef
+            - poolHandler
+            - workerAPIURL
             type: object
           status:
-            description: PoolStatus defines the observed state of a Pool.
+            description: HarbormasterStatus defines the observed state of a Harbormaster.
             properties:
               conditions:
-                description: Conditions store the status conditions of the Pool.
+                description: Conditions store the status conditions of the Harbormaster.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -644,13 +673,19 @@ spec:
                   - type
                   type: object
                 type: array
+              observedBerths:
+                description: ObservedBerths lists the Berths the Harbormaster's PoolHandler
+                  serves.
+                items:
+                  type: string
+                type: array
               resources:
                 additionalProperties:
                   type: string
                 default: {}
                 description: |-
-                  Resources names the objects respawn created for the pool, such as its
-                  Namespace and ServiceAccounts. The PoolHandler reads them from here.
+                  Resources names the objects respawn created for the Harbormaster, such as its
+                  PoolHandler's Deployment and ServiceAccount.
                 type: object
             required:
             - resources
@@ -660,15 +695,165 @@ spec:
         - spec
         type: object
         x-kubernetes-validations:
-        - message: metadata.name becomes the pool's namespace name, so it must be
-            a DNS-1123 label
-          rule: self.metadata.name.size() <= 63 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
-        - message: metadata.name must not be default or start with kube-
-          rule: self.metadata.name != 'default' && !self.metadata.name.startsWith('kube-')
+        - message: metadata.name must be a DNS-1123 label of at most 51 characters,
+            so the PoolHandler's Deployment name, poolhandler-<name>, is a valid label
+            value
+          rule: self.metadata.name.size() <= 51 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
     served: true
     storage: true
     subresources:
       status: {}
+
+---
+# Source: signalflag-controller/templates/berth-roles.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: signalflag-controller-0.2.0
+  name: resim-berth-worker
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - persistentvolumeclaims
+  - pods
+  - configmaps
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - watch
+  - update
+- apiGroups:
+  - storage.k8s.io
+  resources:
+  - storageclasses
+  verbs:
+  - list
+- apiGroups:
+  - snapshot.storage.k8s.io
+  resources:
+  - volumesnapshots
+  - volumesnapshotcontents
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - pods/log
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - delete
+  - patch
+  - update
+- apiGroups:
+  - respawn.resim.io
+  resources:
+  - batches
+  verbs:
+  - get
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - list
+
+---
+# Source: signalflag-controller/templates/berth-roles.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: signalflag-controller-0.2.0
+  name: resim-berth-customer
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - metrics.k8s.io
+  resources:
+  - nodes
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+
+---
+# Source: signalflag-controller/templates/berth-roles.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: signalflag-controller-0.2.0
+  name: resim-worker-prod
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  verbs:
+  - get
+- apiGroups:
+  - storage.k8s.io
+  resources:
+  - storageclasses
+  verbs:
+  - list
+
+---
+# Source: signalflag-controller/templates/berth-roles.yaml
+# Lets the controller bind each resim-worker-<environment> ClusterRole above, and no other.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: signalflag-controller-bind-workers
+  labels:
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: signalflag-controller-0.2.0
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    verbs: [bind]
+    resourceNames:
+      - resim-worker-prod
 
 ---
 # Source: signalflag-controller/templates/controller-rbac.yaml
@@ -680,7 +865,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
   name: respawn-remote-manager-role
 rules:
 - apiGroups:
@@ -747,8 +932,8 @@ rules:
 - apiGroups:
   - rbac.authorization.k8s.io
   resourceNames:
-  - resim-pool-customer
-  - resim-pool-worker
+  - resim-berth-customer
+  - resim-berth-worker
   - resim-poolhandler-discovery
   - resim-poolhandler-workload
   resources:
@@ -771,8 +956,8 @@ rules:
   - respawn.resim.io
   resources:
   - batches
-  - poolhandlers
-  - pools
+  - berths
+  - harbormasters
   verbs:
   - get
   - list
@@ -789,163 +974,12 @@ rules:
   - respawn.resim.io
   resources:
   - batches/status
-  - poolhandlers/status
-  - pools/status
+  - berths/status
+  - harbormasters/status
   verbs:
   - get
   - patch
   - update
-
----
-# Source: signalflag-controller/templates/pool-roles.yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  labels:
-    app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
-  name: resim-pool-worker
-rules:
-- apiGroups:
-  - ""
-  resources:
-  - persistentvolumeclaims
-  - pods
-  - configmaps
-  verbs:
-  - create
-  - delete
-  - get
-  - list
-  - watch
-  - update
-- apiGroups:
-  - storage.k8s.io
-  resources:
-  - storageclasses
-  verbs:
-  - list
-- apiGroups:
-  - snapshot.storage.k8s.io
-  resources:
-  - volumesnapshots
-  - volumesnapshotcontents
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ""
-  resources:
-  - pods/log
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - batch
-  resources:
-  - jobs
-  verbs:
-  - get
-  - list
-  - watch
-  - create
-  - delete
-  - patch
-  - update
-- apiGroups:
-  - respawn.resim.io
-  resources:
-  - batches
-  verbs:
-  - get
-- apiGroups:
-  - ""
-  resources:
-  - events
-  verbs:
-  - list
-
----
-# Source: signalflag-controller/templates/pool-roles.yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  labels:
-    app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
-  name: resim-pool-customer
-rules:
-- apiGroups:
-  - ""
-  resources:
-  - pods
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - metrics.k8s.io
-  resources:
-  - nodes
-  - pods
-  verbs:
-  - get
-  - list
-  - watch
-
----
-# Source: signalflag-controller/templates/pool-roles.yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  labels:
-    app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
-  name: resim-worker-prod
-rules:
-- apiGroups:
-  - ""
-  resources:
-  - nodes
-  verbs:
-  - get
-- apiGroups:
-  - storage.k8s.io
-  resources:
-  - storageclasses
-  verbs:
-  - list
-
----
-# Source: signalflag-controller/templates/pool-roles.yaml
-# Lets the controller bind each resim-worker-<environment> ClusterRole above, and no other.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: signalflag-controller-bind-workers
-  labels:
-    app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
-    app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
-rules:
-  - apiGroups: [rbac.authorization.k8s.io]
-    resources: [clusterroles]
-    verbs: [bind]
-    resourceNames:
-      - resim-worker-prod
 
 ---
 # Source: signalflag-controller/templates/poolhandler-roles.yaml
@@ -958,10 +992,10 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 rules:
   - apiGroups: [respawn.resim.io]
-    resources: [pools]
+    resources: [berths]
     verbs: [get, list, watch]
   - apiGroups: [""]
     resources: [namespaces]
@@ -978,7 +1012,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 rules:
   - apiGroups: [respawn.resim.io]
     resources: [batches]
@@ -1000,6 +1034,27 @@ rules:
     verbs: [get, list, watch, create, update, patch]
 
 ---
+# Source: signalflag-controller/templates/berth-roles.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: signalflag-controller-bind-workers
+  labels:
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: signalflag-controller-0.2.0
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: signalflag-controller-bind-workers
+subjects:
+  - kind: ServiceAccount
+    name: signalflag-controller
+    namespace: respawn-system
+
+---
 # Source: signalflag-controller/templates/controller-rbac.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -1010,32 +1065,11 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: respawn-remote-manager-role
-subjects:
-  - kind: ServiceAccount
-    name: signalflag-controller
-    namespace: respawn-system
-
----
-# Source: signalflag-controller/templates/pool-roles.yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: signalflag-controller-bind-workers
-  labels:
-    app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
-    app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: signalflag-controller-bind-workers
 subjects:
   - kind: ServiceAccount
     name: signalflag-controller
@@ -1051,7 +1085,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
   name: respawn-remote-manager-role
   namespace: respawn-system
 rules:
@@ -1104,7 +1138,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -1126,7 +1160,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 spec:
   replicas: 1
   selector:
@@ -1153,7 +1187,7 @@ spec:
             - --health-probe-bind-address=:8081
             - --controller-concurrency=10
           env:
-            # The controller runs PoolHandlers and reads their credentials in its own namespace.
+            # The controller runs each Harbormaster's PoolHandler, and reads its credentials, in its own namespace.
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -1196,7 +1230,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -1212,8 +1246,8 @@ spec:
       reason: Forbidden
       messageExpression: >-
         !has(request.name)
-          ? 'Deleting every CustomResourceDefinition at once is blocked on this cluster, because it would delete the respawn.resim.io CRDs, every pool, and every pool namespace.'
-          : 'Deleting CRD ' + request.name + ' is blocked: it would delete every object of that kind, and every pool namespace. To do it on purpose, delete the respawn-protect-crds ValidatingAdmissionPolicyBinding first.'
+          ? 'Deleting every CustomResourceDefinition at once is blocked on this cluster, because it would delete the respawn.resim.io CRDs, every berth, and every berth namespace.'
+          : 'Deleting CRD ' + request.name + ' is blocked: it would delete every object of that kind, and every berth namespace. To do it on purpose, delete the respawn-protect-crds ValidatingAdmissionPolicyBinding first.'
 
 ---
 # Source: signalflag-controller/templates/protect-crds.yaml
@@ -1226,7 +1260,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "0.0.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.1.0
+    helm.sh/chart: signalflag-controller-0.2.0
 spec:
   policyName: respawn-protect-crds
   validationActions: [Deny]

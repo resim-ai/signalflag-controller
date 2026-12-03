@@ -1,0 +1,20 @@
+{{- if .Values.harbormaster.enabled }}
+apiVersion: respawn.resim.io/v2alpha1
+kind: Harbormaster
+metadata:
+  name: {{ .Values.harbormaster.name }}
+  labels:
+    {{- include "signalflag-controller.labels" . | nindent 4 }}
+spec:
+  workerAPIURL: {{ required "harbormaster.workerAPIURL is required when harbormaster.enabled is true" .Values.harbormaster.workerAPIURL | quote }}
+  credentialsSecretRef:
+    name: {{ .Values.harbormaster.credentialsSecretName }}
+  poolHandler:
+    image: {{ required "harbormaster.poolHandler.image is required when harbormaster.enabled is true" .Values.harbormaster.poolHandler.image | quote }}
+    poolLabel: {{ required "harbormaster.poolHandler.poolLabel is required when harbormaster.enabled is true" .Values.harbormaster.poolHandler.poolLabel | quote }}
+    replicas: {{ .Values.harbormaster.poolHandler.replicas }}
+    {{- with .Values.harbormaster.poolHandler.resources }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- end }}
