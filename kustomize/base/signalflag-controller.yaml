@@ -9,9 +9,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 
 ---
 # Source: signalflag-controller/templates/crds.yaml
@@ -25,8 +25,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: batches.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -170,8 +170,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: berths.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -202,7 +202,7 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Berth is a place in a customer's cluster where ReSim work runs. respawn gives
+          Berth is a place in a customer's cluster where SignalFlag work runs. respawn gives
           it a namespace named after the Berth, NetworkPolicies, and ServiceAccounts and
           RBAC for the worker and customer containers. Everything it creates is owned
           by the Berth and deleted with it.
@@ -235,7 +235,7 @@ spec:
                   group:
                     description: |-
                       Group is bound to the resim-berth-debug ClusterRole in the berth's
-                      namespace. In ReSim's clusters an EKS access entry maps the org's debug
+                      namespace. In SignalFlag's clusters an EKS access entry maps the org's debug
                       IAM role to it.
                     maxLength: 256
                     minLength: 1
@@ -245,7 +245,7 @@ spec:
                 type: object
               environment:
                 description: |-
-                  Environment is the ReSim environment the berth serves, such as prod. It
+                  Environment is the SignalFlag environment the berth serves, such as prod. It
                   selects the resim-worker-<environment> ClusterRole that the install
                   bundle ships.
                 maxLength: 63
@@ -254,7 +254,7 @@ spec:
                 type: string
               frog:
                 description: |-
-                  Frog runs ReSim's frog, which caches experience data in the berth's
+                  Frog runs SignalFlag's frog, which caches experience data in the berth's
                   namespace.
                 properties:
                   enabled:
@@ -272,7 +272,7 @@ spec:
                     type: string
                   workerRoleARN:
                     description: |-
-                      WorkerRoleARN is the IAM role for the ReSim worker container. ReSim
+                      WorkerRoleARN is the IAM role for the SignalFlag worker container. SignalFlag
                       grants it write access to the org's experiences bucket.
                     pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
                     type: string
@@ -281,16 +281,16 @@ spec:
                 - workerRoleARN
                 type: object
               orgID:
-                description: OrgID is the ReSim org the berth runs work for.
+                description: OrgID is the SignalFlag org the berth runs work for.
                 minLength: 1
                 type: string
               poolLabel:
                 description: |-
-                  PoolLabel is the pool label ReSim routes this berth's work to. The
+                  PoolLabel is the pool label SignalFlag routes this berth's work to. The
                   PoolHandler for this label polls the worker API for its work, and runs
                   each task in the Berth whose orgID matches the task's org. Only one Berth
-                  in a cluster can serve an org and pool label: a later one is Duplicate
-                  and gets nothing.
+                  in a cluster can serve an environment, org and pool label: a later one is
+                  Duplicate and gets nothing.
                 maxLength: 240
                 minLength: 1
                 pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
@@ -442,8 +442,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: harbormasters.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -472,7 +472,7 @@ spec:
       openAPIV3Schema:
         description: |-
           Harbormaster deploys a PoolHandler, the in-cluster service that polls
-          ReSim's worker API for one pool label's work and launches the workers in the
+          SignalFlag's worker API for one pool label's work and launches the workers in the
           Berths with that pool label. respawn creates the PoolHandler's Deployment and
           ServiceAccount in the operator's namespace, and binds the ServiceAccount to
           the install bundle's PoolHandler roles in each Berth namespace it serves.
@@ -500,7 +500,7 @@ spec:
               credentialsSecretRef:
                 description: |-
                   CredentialsSecretRef names the Secret, in the operator's namespace, that
-                  holds the PoolHandler's ReSim API credential. The customer creates the
+                  holds the PoolHandler's SignalFlag API credential. The customer creates the
                   Secret; respawn mounts it but never creates or changes it.
                 properties:
                   name:
@@ -604,7 +604,7 @@ spec:
                 - poolLabel
                 type: object
               workerAPIURL:
-                description: WorkerAPIURL is the ReSim worker API the PoolHandler
+                description: WorkerAPIURL is the SignalFlag worker API the PoolHandler
                   polls for work.
                 pattern: ^https?://
                 type: string
@@ -713,8 +713,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: resim-berth-worker
 rules:
 - apiGroups:
@@ -787,8 +787,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: resim-berth-customer
 rules:
 - apiGroups:
@@ -818,8 +818,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: resim-worker-prod
 rules:
 - apiGroups:
@@ -845,9 +845,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 rules:
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
@@ -864,8 +864,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: respawn-remote-manager-role
 rules:
 - apiGroups:
@@ -990,9 +990,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 rules:
   - apiGroups: [respawn.resim.io]
     resources: [berths]
@@ -1010,9 +1010,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 rules:
   - apiGroups: [respawn.resim.io]
     resources: [batches]
@@ -1042,9 +1042,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -1063,9 +1063,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -1084,8 +1084,8 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
-    app.kubernetes.io/version: 0.0.0
-    helm.sh/chart: signalflag-controller-0.2.0
+    app.kubernetes.io/version: 3.10.2
+    helm.sh/chart: signalflag-controller-0.3.0
   name: respawn-remote-manager-role
   namespace: respawn-system
 rules:
@@ -1136,9 +1136,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -1158,9 +1158,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 spec:
   replicas: 1
   selector:
@@ -1180,7 +1180,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: controller
-          image: "public.ecr.aws/resim/signalflag-controller:0.0.0"
+          image: "public.ecr.aws/resim/signalflag-controller:3.10.2"
           imagePullPolicy: IfNotPresent
           args:
             - --leader-elect
@@ -1228,9 +1228,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -1258,9 +1258,9 @@ metadata:
   labels:
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/instance: signalflag-controller
-    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.2.0
+    helm.sh/chart: signalflag-controller-0.3.0
 spec:
   policyName: respawn-protect-crds
   validationActions: [Deny]

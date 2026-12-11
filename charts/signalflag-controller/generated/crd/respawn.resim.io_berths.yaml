@@ -34,7 +34,7 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Berth is a place in a customer's cluster where ReSim work runs. respawn gives
+          Berth is a place in a customer's cluster where SignalFlag work runs. respawn gives
           it a namespace named after the Berth, NetworkPolicies, and ServiceAccounts and
           RBAC for the worker and customer containers. Everything it creates is owned
           by the Berth and deleted with it.
@@ -67,7 +67,7 @@ spec:
                   group:
                     description: |-
                       Group is bound to the resim-berth-debug ClusterRole in the berth's
-                      namespace. In ReSim's clusters an EKS access entry maps the org's debug
+                      namespace. In SignalFlag's clusters an EKS access entry maps the org's debug
                       IAM role to it.
                     maxLength: 256
                     minLength: 1
@@ -77,7 +77,7 @@ spec:
                 type: object
               environment:
                 description: |-
-                  Environment is the ReSim environment the berth serves, such as prod. It
+                  Environment is the SignalFlag environment the berth serves, such as prod. It
                   selects the resim-worker-<environment> ClusterRole that the install
                   bundle ships.
                 maxLength: 63
@@ -86,7 +86,7 @@ spec:
                 type: string
               frog:
                 description: |-
-                  Frog runs ReSim's frog, which caches experience data in the berth's
+                  Frog runs SignalFlag's frog, which caches experience data in the berth's
                   namespace.
                 properties:
                   enabled:
@@ -104,7 +104,7 @@ spec:
                     type: string
                   workerRoleARN:
                     description: |-
-                      WorkerRoleARN is the IAM role for the ReSim worker container. ReSim
+                      WorkerRoleARN is the IAM role for the SignalFlag worker container. SignalFlag
                       grants it write access to the org's experiences bucket.
                     pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
                     type: string
@@ -113,16 +113,16 @@ spec:
                 - workerRoleARN
                 type: object
               orgID:
-                description: OrgID is the ReSim org the berth runs work for.
+                description: OrgID is the SignalFlag org the berth runs work for.
                 minLength: 1
                 type: string
               poolLabel:
                 description: |-
-                  PoolLabel is the pool label ReSim routes this berth's work to. The
+                  PoolLabel is the pool label SignalFlag routes this berth's work to. The
                   PoolHandler for this label polls the worker API for its work, and runs
                   each task in the Berth whose orgID matches the task's org. Only one Berth
-                  in a cluster can serve an org and pool label: a later one is Duplicate
-                  and gets nothing.
+                  in a cluster can serve an environment, org and pool label: a later one is
+                  Duplicate and gets nothing.
                 maxLength: 240
                 minLength: 1
                 pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
