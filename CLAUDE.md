@@ -28,7 +28,7 @@ GitHub CLI: `git push -u origin <branch>`, then `gh pr create`; stack a large ch
 
 There are no unit tests. CI (`.github/workflows/ci.yml`) lints the chart with Helm 3 and 4, checks `kustomize/base` matches the chart, and runs `hack/kind-smoke.sh` on Kind clusters at Kubernetes 1.30 and 1.37.
 
-`hack/kind-smoke.sh` installs the chart in the current kubectl context, checks the CRD protection and the controller's permissions, then uninstalls it. With `CHECK_CONTROLLER=true` it also checks a Berth converges and what its ServiceAccounts can do. That needs a controller image, so CI turns it on only once `appVersion` names a released one. To run it locally with an image built from `rerun`:
+`hack/kind-smoke.sh` installs the chart in the current kubectl context, checks the CRD protection and the controller's permissions, then uninstalls it. With `CHECK_CONTROLLER=true` it also checks a Berth converges and what its ServiceAccounts can do, using the published controller image that `appVersion` names. CI always sets it. To run it locally with an image built from `rerun`:
 
 ```sh
 KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name sfc

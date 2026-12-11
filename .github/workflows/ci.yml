@@ -82,13 +82,8 @@ jobs:
         with:
           version: ${{ matrix.kind }}
           node_image: ${{ matrix.node }}
-      # The controller checks need a published image. Until the first controller release, appVersion is 0.0.0
-      # and the script checks only what the API server accepts.
+      # Runs the controller image that appVersion names, from ECR Public.
       - name: Smoke test
-        run: |
-          if grep -q '^appVersion: "0.0.0"$' charts/signalflag-controller/Chart.yaml; then
-            export CHECK_CONTROLLER=false
-          else
-            export CHECK_CONTROLLER=true
-          fi
-          hack/kind-smoke.sh
+        env:
+          CHECK_CONTROLLER: "true"
+        run: hack/kind-smoke.sh
