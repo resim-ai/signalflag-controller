@@ -1,7 +1,7 @@
 {{- /*
 The permissions of the PoolHandler each Harbormaster deploys. The controller binds resim-poolhandler-discovery to its
 ServiceAccount cluster-wide, and resim-poolhandler-workload only in the namespaces of the berths it serves. They follow
-what ReSim's scheduler needs to run workers, without its Karpenter, security group, RBAC, namespace creation and
+what SignalFlag's scheduler needs to run workers, without its Karpenter, security group, RBAC, namespace creation and
 ServiceAccount grants. They're provisional until the PoolHandler's design is final.
 */}}
 apiVersion: rbac.authorization.k8s.io/v1

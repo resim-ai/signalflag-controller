@@ -1,6 +1,6 @@
 # Generated files
 
-Each controller release copies these files from `respawn/config/remote/` in ReSim's controller repository. Don't edit them here: a release overwrites them. The templates read them with `.Files`, and set what depends on the install, such as the namespace.
+Each controller release copies these files from `respawn/config/remote/` in SignalFlag's controller repository. Don't edit them here: a release overwrites them. The templates read them with `.Files`, and set what depends on the install, such as the namespace.
 
 - `crd/`: the `Berth`, `Harbormaster` and `Batch` CRDs.
 - `rbac/role.yaml`: the controller's ClusterRole, and its Role in the controller's namespace.
