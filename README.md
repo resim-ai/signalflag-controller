@@ -8,7 +8,7 @@ This repository holds the chart, a Kustomize base rendered from it, and the inst
 
 ## Status
 
-In development. The controller image is published as `public.ecr.aws/resim/signalflag-controller`, and the chart installs the version its `appVersion` names. The chart itself isn't released yet, and the API, `respawn.resim.io/v2alpha1`, may change.
+In development. The controller image is published as `public.ecr.aws/resim/signalflag-controller`, and the chart installs the version its `appVersion` names. The PoolHandler image is `public.ecr.aws/resim/signalflag-poolhandler`, versioned separately; the chart's default is the version tested with its controller. The chart itself isn't released yet, and the API, `respawn.resim.io/v2alpha1`, may change.
 
 ## Licence
 

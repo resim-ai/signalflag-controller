@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 
 ---
 # Source: signalflag-controller/templates/crds.yaml
@@ -26,7 +26,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: batches.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -171,7 +171,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: berths.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -443,7 +443,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: harbormasters.respawn.resim.io
 spec:
   group: respawn.resim.io
@@ -714,7 +714,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: resim-berth-worker
 rules:
 - apiGroups:
@@ -788,7 +788,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: resim-berth-customer
 rules:
 - apiGroups:
@@ -819,7 +819,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: resim-worker-prod
 rules:
 - apiGroups:
@@ -847,7 +847,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 rules:
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
@@ -865,7 +865,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: respawn-remote-manager-role
 rules:
 - apiGroups:
@@ -992,7 +992,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 rules:
   - apiGroups: [respawn.resim.io]
     resources: [berths]
@@ -1012,7 +1012,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 rules:
   - apiGroups: [respawn.resim.io]
     resources: [batches]
@@ -1044,7 +1044,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -1065,7 +1065,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -1085,7 +1085,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: signalflag-controller
     app.kubernetes.io/version: 3.10.2
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
   name: respawn-remote-manager-role
   namespace: respawn-system
 rules:
@@ -1138,7 +1138,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -1160,7 +1160,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 spec:
   replicas: 1
   selector:
@@ -1230,7 +1230,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -1260,7 +1260,7 @@ metadata:
     app.kubernetes.io/instance: signalflag-controller
     app.kubernetes.io/version: "3.10.2"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: signalflag-controller-0.3.0
+    helm.sh/chart: signalflag-controller-0.4.0
 spec:
   policyName: respawn-protect-crds
   validationActions: [Deny]
