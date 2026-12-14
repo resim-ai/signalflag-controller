@@ -10,6 +10,38 @@ This repository holds the chart, a Kustomize base rendered from it, and the inst
 
 In development. The controller image is published as `public.ecr.aws/resim/signalflag-controller`, and the chart installs the version its `appVersion` names. The PoolHandler image is `public.ecr.aws/resim/signalflag-poolhandler`, versioned separately; the chart's default is the version tested with its controller. The chart itself isn't released yet, and the API, `respawn.resim.io/v2alpha1`, may change.
 
+## Install
+
+You need:
+
+- Kubernetes 1.30 or later, with an IAM OIDC provider on EKS.
+- Nodes that can reach the internet, to pull the images and reach SignalFlag.
+- Two IAM roles for each berth, for its `worker` and `customer` ServiceAccounts. Each trusts the cluster's OIDC provider for `system:serviceaccount:<berth name>:worker` or `:customer`.
+- A CNI that enforces NetworkPolicy, if you want the berths' NetworkPolicies enforced. Each berth creates NetworkPolicies that isolate its workload pods, but the cluster ignores them without enforcement. On EKS, the vpc-cni add-on doesn't enforce them by default: set `enableNetworkPolicy` to `"true"` in its configuration.
+
+Install the chart, listing the SignalFlag environments your berths run work for:
+
+```sh
+helm install signalflag-controller charts/signalflag-controller \
+  --namespace respawn-system --create-namespace --set 'environments={prod}'
+```
+
+Then create a berth. Its name is also its namespace's name:
+
+```yaml
+apiVersion: respawn.resim.io/v2alpha1
+kind: Berth
+metadata:
+  name: my-berth
+spec:
+  orgID: example.com
+  environment: prod
+  poolLabel: my-pool
+  identity:
+    workerRoleARN: arn:aws:iam::123456789012:role/my-berth-worker
+    customerRoleARN: arn:aws:iam::123456789012:role/my-berth-customer
+```
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
