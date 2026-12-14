@@ -1,4 +1,4 @@
-# For Kind clusters: runs the controller image that ReSim's controller tests build and load into the
+# For Kind clusters: runs the controller image that SignalFlag's controller tests build and load into the
 # cluster.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

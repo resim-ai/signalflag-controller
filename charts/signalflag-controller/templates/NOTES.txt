@@ -1,6 +1,6 @@
 The SignalFlag controller is running in the {{ .Release.Namespace }} namespace, for the environments {{ join ", " .Values.environments }}.
 
-To add a berth, create a Berth with your ReSim org, environment and pool label, and the IAM roles for its worker
+To add a berth, create a Berth with your SignalFlag org, environment and pool label, and the IAM roles for its worker
 and customer ServiceAccounts:
 
   kubectl apply -f my-berth.yaml
