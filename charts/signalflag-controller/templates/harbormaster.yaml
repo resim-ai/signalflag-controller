@@ -7,6 +7,7 @@ metadata:
     {{- include "signalflag-controller.labels" . | nindent 4 }}
 spec:
   workerAPIURL: {{ required "harbormaster.workerAPIURL is required when harbormaster.enabled is true" .Values.harbormaster.workerAPIURL | quote }}
+  environment: {{ required "harbormaster.environment is required when harbormaster.enabled is true" .Values.harbormaster.environment | quote }}
   credentialsSecretRef:
     name: {{ .Values.harbormaster.credentialsSecretName }}
   poolHandler:

@@ -27,7 +27,7 @@ controller:
   affinity: {}
 
 # A Harbormaster deploys a PoolHandler, which polls SignalFlag for one pool label's work and launches the workers in the
-# berths with that pool label. The chart can create one.
+# berths of its environment with that pool label. The chart can create one.
 #
 # Kubernetes can't create a Harbormaster until its CRD exists, so on a first install leave this off and turn it
 # on with helm upgrade, or create the Harbormaster yourself.
@@ -36,13 +36,16 @@ harbormaster:
   name: default
   # The SignalFlag worker API URL. Required when enabled.
   workerAPIURL: ""
+  # The SignalFlag environment the worker API belongs to, such as prod. It must be one of environments above.
+  # Required when enabled.
+  environment: ""
   # The Secret, in the release namespace, that holds the PoolHandler's SignalFlag API credentials.
   credentialsSecretName: resim-api-credentials
   poolHandler:
     # The PoolHandler's image. The default is the version tested with this chart's appVersion.
-    image: public.ecr.aws/resim/signalflag-poolhandler:0.1.0
-    # The pool label the PoolHandler polls SignalFlag for. Required when enabled. It runs each task in the berth with
-    # this pool label and the task's org.
+    image: public.ecr.aws/resim/signalflag-poolhandler:0.2.0
+    # The pool label the PoolHandler polls SignalFlag for. Required when enabled. It runs each task in the berth of its
+    # environment with this pool label and the task's org.
     poolLabel: ""
     replicas: 1
     resources: {}

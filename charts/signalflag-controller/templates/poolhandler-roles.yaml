@@ -1,6 +1,7 @@
 {{- /*
 The permissions of the PoolHandler each Harbormaster deploys. The controller binds resim-poolhandler-discovery to its
-ServiceAccount cluster-wide, and resim-poolhandler-workload only in the namespaces of the berths it serves. They follow
+ServiceAccount cluster-wide, resim-poolhandler-workload only in the namespaces of the berths it serves, and
+resim-poolhandler-lease only in the release namespace, where its replicas elect a leader. They follow
 what SignalFlag's scheduler needs to run workers, without its Karpenter, security group, RBAC, namespace creation and
 ServiceAccount grants. They're provisional until the PoolHandler's design is final.
 */}}
@@ -43,3 +44,14 @@ rules:
   - apiGroups: ["", events.k8s.io]
     resources: [events]
     verbs: [get, list, watch, create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: resim-poolhandler-lease
+  labels:
+    {{- include "signalflag-controller.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]

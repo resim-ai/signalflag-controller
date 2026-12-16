@@ -15,6 +15,9 @@ spec:
   scope: Cluster
   versions:
   - additionalPrinterColumns:
+    - jsonPath: .spec.environment
+      name: Environment
+      type: string
     - jsonPath: .spec.poolHandler.poolLabel
       name: Pool Label
       type: string
@@ -33,7 +36,7 @@ spec:
         description: |-
           Harbormaster deploys a PoolHandler, the in-cluster service that polls
           SignalFlag's worker API for one pool label's work and launches the workers in the
-          Berths with that pool label. respawn creates the PoolHandler's Deployment and
+          Berths of its environment with that pool label. respawn creates the PoolHandler's Deployment and
           ServiceAccount in the operator's namespace, and binds the ServiceAccount to
           the install bundle's PoolHandler roles in each Berth namespace it serves.
         properties:
@@ -74,6 +77,15 @@ spec:
                     type: string
                 type: object
                 x-kubernetes-map-type: atomic
+              environment:
+                description: |-
+                  Environment is the SignalFlag environment the worker API belongs to, such
+                  as prod. The PoolHandler serves the Berths of this environment with its
+                  pool label, and labels the workers it launches with it.
+                maxLength: 63
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                type: string
               poolHandler:
                 description: PoolHandler configures the PoolHandler the Harbormaster
                   deploys.
@@ -85,8 +97,8 @@ spec:
                   poolLabel:
                     description: |-
                       PoolLabel is the pool label the PoolHandler polls the worker API for. It
-                      serves the Berths whose spec.poolLabel matches, and runs each task in the
-                      one whose orgID matches the task's org.
+                      serves the Berths of the Harbormaster's environment whose spec.poolLabel
+                      matches, and runs each task in the one whose orgID matches the task's org.
                     maxLength: 240
                     minLength: 1
                     pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
@@ -170,6 +182,7 @@ spec:
                 type: string
             required:
             - credentialsSecretRef
+            - environment
             - poolHandler
             - workerAPIURL
             type: object
