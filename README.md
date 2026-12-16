@@ -51,10 +51,12 @@ A PoolHandler polls SignalFlag for your pool label's work and launches the worke
 ```sh
 kubectl -n respawn-system create secret generic resim-api-credentials \
   --from-literal=client_id=... --from-literal=client_secret=... --from-literal=token_url=...
-helm upgrade signalflag-controller charts/signalflag-controller --namespace respawn-system --reuse-values \
+helm upgrade signalflag-controller charts/signalflag-controller --namespace respawn-system --reset-then-reuse-values \
   --set harbormaster.enabled=true --set harbormaster.environment=prod --set harbormaster.poolHandler.poolLabel=my-pool \
   --set harbormaster.workerAPIURL=https://workerapi.resim.ai/worker/v1
 ```
+
+`--reset-then-reuse-values` keeps your settings and takes the new chart's defaults, such as the PoolHandler image. `--reuse-values` keeps the previous chart's defaults too.
 
 ## Licence
 
