@@ -1047,6 +1047,23 @@ rules:
     verbs: [get, list, watch, create, update, patch]
 
 ---
+# Source: signalflag-controller/templates/poolhandler-roles.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: resim-poolhandler-lease
+  labels:
+    app.kubernetes.io/name: signalflag-controller
+    app.kubernetes.io/instance: signalflag-controller
+    app.kubernetes.io/version: "3.11.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: signalflag-controller-0.5.0
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]
+
+---
 # Source: signalflag-controller/templates/berth-roles.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
