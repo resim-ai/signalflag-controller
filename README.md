@@ -42,6 +42,20 @@ spec:
     customerRoleARN: arn:aws:iam::123456789012:role/my-berth-customer
 ```
 
+A pool label is yours to choose, but labels starting with `signalflag` or `resim` are reserved for SignalFlag's own clusters.
+
+## Run work
+
+A PoolHandler polls SignalFlag for your pool label's work and launches the workers in your berths. Put the credential SignalFlag gives you in a Secret, then turn on the chart's Harbormaster, which deploys the PoolHandler:
+
+```sh
+kubectl -n respawn-system create secret generic resim-api-credentials \
+  --from-literal=client_id=... --from-literal=client_secret=... --from-literal=token_url=...
+helm upgrade signalflag-controller charts/signalflag-controller --namespace respawn-system --reuse-values \
+  --set harbormaster.enabled=true --set harbormaster.environment=prod --set harbormaster.poolHandler.poolLabel=my-pool \
+  --set harbormaster.workerAPIURL=https://workerapi.resim.ai/worker/v1
+```
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

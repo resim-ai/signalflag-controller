@@ -8,7 +8,7 @@ This repository is public. Customers can read everything in it, including issues
 
 The Helm chart and Kustomize manifests that install the ReSpawn remote controller in a customer's Kubernetes cluster, under its public name, the SignalFlag controller. It holds YAML and docs only. The controller's source, its image and the generated CRDs and RBAC come from `rerun`: `respawn/cmd/remote` and `respawn/config/remote/`.
 
-The controller manages two cluster-scoped kinds at `respawn.resim.io/v2alpha1`: a `Berth` is a customer's namespace for ReSim work, and a `Harbormaster` deploys a PoolHandler, the service that polls ReSim for one pool label's work and runs it in the berths with that pool label.
+The controller manages two cluster-scoped kinds at `respawn.resim.io/v2alpha1`: a `Berth` is a customer's namespace for ReSim work, and a `Harbormaster` deploys a PoolHandler, the service that polls ReSim for one pool label's work and runs it in the berths of its environment with that pool label.
 
 ## Commands
 
