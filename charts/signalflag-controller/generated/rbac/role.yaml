@@ -71,6 +71,7 @@ rules:
   - resim-berth-customer
   - resim-berth-worker
   - resim-poolhandler-discovery
+  - resim-poolhandler-lease
   - resim-poolhandler-workload
   resources:
   - clusterroles
