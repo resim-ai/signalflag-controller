@@ -43,7 +43,7 @@ harbormaster:
   credentialsSecretName: resim-api-credentials
   poolHandler:
     # The PoolHandler's image. The default is the version tested with this chart's appVersion.
-    image: public.ecr.aws/resim/signalflag-poolhandler:0.2.0
+    image: public.ecr.aws/resim/signalflag-poolhandler:0.2.1
     # The pool label the PoolHandler polls SignalFlag for. Required when enabled. It runs each task in the berth of its
     # environment with this pool label and the task's org.
     poolLabel: ""
